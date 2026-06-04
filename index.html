@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#185FA5">
+<title>Control de Vehículos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#ffffff;--bg2:#f5f7fa;--bg3:#eef1f5;
+    --text:#1a1a1a;--text2:#5a6474;--text3:#9aa1ad;
+    --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.2);
+    --blue:#185FA5;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+    --green:#3B6D11;--green-bg:#EAF3DE;--green-text:#27500A;
+    --amber:#854F0B;--amber-bg:#FAEEDA;--amber-text:#633806;
+    --red:#A32D2D;--red-bg:#FCEBEB;--red-text:#791F1F;
+    --radius:8px;--radius-lg:12px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+      --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+      --border:rgba(255,255,255,0.12);--border2:rgba(255,255,255,0.22);
+      --blue:#5BA3E0;--blue-bg:#0c2d4a;--blue-text:#B5D4F4;
+      --green:#7DC352;--green-bg:#1a2e0a;--green-text:#C0DD97;
+      --amber:#EF9F27;--amber-bg:#2e1e05;--amber-text:#FAC775;
+      --red:#E24B4A;--red-bg:#2e0f0f;--red-text:#F7C1C1;
+    }
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;color:var(--text);background:var(--bg3);min-height:100vh;}
+  .app{max-width:480px;margin:0 auto;background:var(--bg);min-height:100vh;position:relative;}
+  .header{background:var(--blue);color:#fff;padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;}
+  .header h1{font-size:17px;font-weight:600;letter-spacing:-.01em;}
+  .header-sub{font-size:12px;opacity:.8;margin-top:1px;}
+  .tab-bar{display:flex;border-bottom:0.5px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100;}
+  .tab{flex:1;padding:10px 2px 8px;text-align:center;font-size:11px;color:var(--text2);cursor:pointer;border-bottom:2.5px solid transparent;transition:color .15s;}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600;}
+  .tab i{font-size:20px;display:block;margin-bottom:2px;}
+  .screen{display:none;padding:0 0 80px;}
+  .screen.active{display:block;}
+  .form-body{padding:0 16px;}
+  .form-section{margin-bottom:4px;}
+  .section-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;padding:16px 16px 8px;background:var(--bg2);border-top:0.5px solid var(--border);border-bottom:0.5px solid var(--border);margin:0 -16px 12px;}
+  label{font-size:13px;color:var(--text2);display:block;margin-bottom:5px;margin-top:14px;}
+  label:first-child{margin-top:0;}
+  input[type=text],input[type=number],input[type=date],input[type=url],select,textarea{
+    width:100%;border-radius:var(--radius);border:0.5px solid var(--border2);
+    padding:10px 12px;font-size:15px;background:var(--bg);color:var(--text);
+    -webkit-appearance:none;appearance:none;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,95,165,.15);}
+  textarea{min-height:80px;resize:vertical;line-height:1.5;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .check-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:0.5px solid var(--border);}
+  .check-row:last-child{border-bottom:none;}
+  .check-row label{margin:0;font-size:15px;color:var(--text);flex:1;cursor:pointer;}
+  .check-row input[type=checkbox]{width:20px;height:20px;cursor:pointer;flex-shrink:0;accent-color:var(--blue);}
+  .btn{width:100%;padding:13px;border-radius:var(--radius);border:0.5px solid var(--border2);background:var(--bg);color:var(--text);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500;}
+  .btn-primary{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .btn-green{background:var(--green);color:#fff;border-color:var(--green);}
+  .btn-amber{background:var(--amber);color:#fff;border-color:var(--amber);}
+  .btn-danger{color:var(--red);border-color:rgba(163,45,45,.3);}
+  .btn:active{opacity:.8;transform:scale(.99);}
+  .btn-wrap{padding:16px;}
+  .btn-wrap .btn{margin-bottom:10px;}
+  .btn-wrap .btn:last-child{margin-bottom:0;}
+  .card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:13px 14px;margin-bottom:10px;}
+  .card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px;}
+  .card-title{font-weight:600;font-size:15px;}
+  .card-date{font-size:12px;color:var(--text2);}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;}
+  .badge-ok{background:var(--green-bg);color:var(--green-text);}
+  .badge-warn{background:var(--amber-bg);color:var(--amber-text);}
+  .badge-alert{background:var(--red-bg);color:var(--red-text);}
+  .alert-card{border-left:3px solid;padding:12px 14px;border-radius:0 var(--radius) var(--radius) 0;margin-bottom:10px;}
+  .alert-warn{background:var(--amber-bg);border-color:#EF9F27;}
+  .alert-danger{background:var(--red-bg);border-color:#E24B4A;}
+  .fuel-row{display:flex;align-items:center;gap:8px;margin-top:8px;}
+  .fuel-bar{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+  .fuel-fill{height:100%;border-radius:4px;transition:width .3s;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+  .stat-card{background:var(--bg2);border-radius:var(--radius);padding:14px;text-align:center;}
+  .stat-num{font-size:26px;font-weight:700;color:var(--blue);}
+  .stat-lbl{font-size:12px;color:var(--text2);margin-top:2px;}
+  .toast{background:var(--blue);color:#fff;padding:12px 18px;border-radius:var(--radius);font-size:14px;margin:12px 16px;display:none;text-align:center;}
+  .toast.show{display:block;}
+  .del-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-size:18px;padding:2px 4px;}
+  .filter-row{display:flex;gap:8px;padding:12px 16px 0;}
+  .filter-row select{font-size:13px;padding:8px 10px;flex:1;}
+  .config-card{background:var(--bg2);border-radius:var(--radius-lg);padding:16px;margin-bottom:14px;}
+  .config-card p{font-size:13px;color:var(--text2);line-height:1.65;margin-bottom:10px;}
+  .step-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;font-size:13px;color:var(--text2);line-height:1.55;}
+  .step-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-width:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:700;margin-top:1px;}
+  .sheets-status{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--radius);font-size:13px;margin-bottom:12px;}
+  .sheets-ok{background:var(--green-bg);color:var(--green-text);}
+  .sheets-off{background:var(--amber-bg);color:var(--amber-text);}
+  .export-block{padding:16px;border-bottom:0.5px solid var(--border);}
+  .export-block h3{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+  .code-box{background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius);padding:10px 12px;font-size:11px;font-family:monospace;color:var(--text2);line-height:1.7;word-break:break-all;margin:10px 0;white-space:pre-wrap;}
+  .hist-list{padding:0 16px;}
+  .empty-state{text-align:center;color:var(--text2);padding:3rem 1rem;font-size:14px;}
+  .empty-state i{font-size:40px;display:block;margin-bottom:12px;opacity:.5;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div>
+      <div class="header h1" style="font-size:17px;font-weight:700;">Control de Vehículos</div>
+      <div class="header-sub" id="header-fecha"></div>
+    </div>
+    <i class="ti ti-truck" style="font-size:28px;opacity:.7;"></i>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" onclick="showTab('nuevo')"><i class="ti ti-clipboard-plus"></i>Nuevo</div>
+    <div class="tab" onclick="showTab('historial')"><i class="ti ti-history"></i>Historial</div>
+    <div class="tab" onclick="showTab('alertas')"><i class="ti ti-bell"></i>Alertas</div>
+    <div class="tab" onclick="showTab('exportar')"><i class="ti ti-file-export"></i>Exportar</div>
+    <div class="tab" onclick="showTab('config')"><i class="ti ti-settings"></i>Config</div>
+  </div>
+
+  <!-- NUEVO CONTROL -->
+  <div id="tab-nuevo" class="screen active">
+    <div id="sheets-indicator" class="sheets-status sheets-off" style="margin:12px 16px 0;display:none;"></div>
+    <div class="form-body" style="padding-top:14px;">
+      <div class="row2">
+        <div><label>Guardia Nº</label><input type="text" id="f-guardia" placeholder="Ej: Charly"></div>
+        <div><label>Hora</label><input type="time" id="f-hora"></div>
+      </div>
+      <label>Realizado por</label>
+      <input type="text" id="f-quien" placeholder="Ej: Tejeda / Campo / Herrero">
+      <label>Vehículo</label>
+      <select id="f-vehiculo">
+        <option value="">— Seleccioná —</option>
+        <option>SCAM AR010</option><option>SCAM AR015</option><option>ASTRA 5005</option>
+        <option>Unidad Traslado</option><option>URO 2034</option><option>IVECO</option>
+        <option>AGRALE</option><option>MOVIL 01</option><option>MOVIL 02</option><option>Nissan Frontier</option>
+      </select>
+      <div class="row2">
+        <div><label>Kilómetros</label><input type="number" id="f-km" placeholder="Ej: 44725"></div>
+        <div><label>Combustible</label>
+          <select id="f-comb">
+            <option value="100">Lleno (100%)</option><option value="75">3/4</option>
+            <option value="50">1/2</option><option value="25">1/4</option><option value="10">Reserva</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Documentación</div>
+    <div class="form-body">
+      <div class="check-row"><input type="checkbox" id="c-cedulaverde"><label for="c-cedulaverde">Cédula verde</label></div>
+      <div class="check-row"><input type="checkbox" id="c-seguro"><label for="c-seguro">Seguro vigente</label></div>
+      <label>Fecha venc. seguro</label><input type="date" id="f-vseguro">
+      <div class="check-row" style="margin-top:12px;"><input type="checkbox" id="c-matafuego"><label for="c-matafuego">Matafuego OK</label></div>
+      <label>Fecha venc. matafuego</label><input type="date" id="f-vmatafuego">
+    </div>
+
+    <div class="section-title">Equipamiento</div>
+    <div class="form-body">
+      <div class="check-row"><input type="checkbox" id="c-gato"><label for="c-gato">Gato</label></div>
+      <div class="check-row"><input type="checkbox" id="c-machete"><label for="c-machete">Machetes</label></div>
+      <div class="check-row"><input type="checkbox" id="c-herram"><label for="c-herram">Control herramientas</label></div>
+      <div class="check-row"><input type="checkbox" id="c-cortaperno"><label for="c-cortaperno">Cortaperno</label></div>
+      <div class="check-row"><input type="checkbox" id="c-kitaux"><label for="c-kitaux">Kit auxilio</label></div>
+      <div class="check-row"><input type="checkbox" id="c-ruedaaux"><label for="c-ruedaaux">Rueda de auxilio</label></div>
+      <div class="check-row"><input type="checkbox" id="c-valvula"><label for="c-valvula">Válvula de pie</label></div>
+      <div class="check-row"><input type="checkbox" id="c-enganches"><label for="c-enganches">Enganches</label></div>
+    </div>
+
+    <div class="section-title">Cantidades</div>
+    <div class="form-body">
+      <div class="row2">
+        <div><label>Manguerotes</label><input type="number" id="f-manguerotes" min="0" placeholder="0"></div>
+        <div><label>Lanzas</label><input type="number" id="f-lanzas" min="0" placeholder="0"></div>
+      </div>
+      <div class="row2">
+        <div><label>Mangas</label><input type="number" id="f-mangas" min="0" placeholder="0"></div>
+        <div><label>Llave universal</label><input type="number" id="f-llave" min="0" placeholder="0"></div>
+      </div>
+      <label>Agua (nivel)</label>
+      <select id="f-agua">
+        <option value="">— No aplica —</option><option value="Lleno">Lleno</option>
+        <option value="99%">99%</option><option value="3/4">3/4</option>
+        <option value="1/2">1/2</option><option value="1/4">1/4</option>
+      </select>
+    </div>
+
+    <div class="section-title">Limpieza y fluidos</div>
+    <div class="form-body">
+      <div class="check-row"><input type="checkbox" id="c-limpext"><label for="c-limpext">Limpieza exterior</label></div>
+      <div class="check-row"><input type="checkbox" id="c-limpint"><label for="c-limpint">Limpieza interior</label></div>
+      <div class="check-row"><input type="checkbox" id="c-fluidos"><label for="c-fluidos">Control de fluidos OK</label></div>
+      <label style="margin-top:14px;">Observaciones</label>
+      <textarea id="f-obs" placeholder="Ej: Unidad en reserva. Falta lanza multifunción..."></textarea>
+    </div>
+
+    <div class="btn-wrap">
+      <button class="btn btn-primary" onclick="guardarControl()"><i class="ti ti-device-floppy"></i> Guardar control</button>
+      <button class="btn" onclick="limpiarForm()"><i class="ti ti-eraser"></i> Limpiar formulario</button>
+    </div>
+    <div id="toast-nuevo" class="toast"></div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div id="tab-historial" class="screen">
+    <div class="filter-row">
+      <select id="fil-vehiculo" onchange="renderHistorial()">
+        <option value="">Todos los vehículos</option>
+        <option>SCAM AR010</option><option>SCAM AR015</option><option>ASTRA 5005</option>
+        <option>Unidad Traslado</option><option>URO 2034</option><option>IVECO</option>
+        <option>AGRALE</option><option>MOVIL 01</option><option>MOVIL 02</option><option>Nissan Frontier</option>
+      </select>
+      <select id="fil-orden" onchange="renderHistorial()">
+        <option value="desc">Más recientes</option><option value="asc">Más antiguos</option>
+      </select>
+    </div>
+    <div class="hist-list" style="margin-top:12px;" id="historial-list"></div>
+  </div>
+
+  <!-- ALERTAS -->
+  <div id="tab-alertas" class="screen">
+    <div style="padding:12px 16px 0;"><h2 style="font-size:16px;font-weight:600;">Alertas de vencimiento</h2></div>
+    <div style="padding:12px 16px 0;" id="alertas-list"></div>
+  </div>
+
+  <!-- EXPORTAR -->
+  <div id="tab-exportar" class="screen">
+    <div style="padding:14px 16px 0;">
+      <div class="stat-grid" id="stats-grid"></div>
+    </div>
+
+    <div class="export-block">
+      <h3><i class="ti ti-brand-google-drive" style="color:var(--blue);font-size:18px;"></i>Google Sheets</h3>
+      <div id="sheets-exp-status" class="sheets-status sheets-off">
+        <i class="ti ti-plug-x"></i> <span>No configurado — ir a Config</span>
+      </div>
+      <select id="exp-v-sheets" style="width:100%;margin-bottom:10px;">
+        <option value="">Todos los vehículos</option>
+        <option>SCAM AR010</option><option>SCAM AR015</option><option>ASTRA 5005</option>
+        <option>Unidad Traslado</option><option>URO 2034</option><option>IVECO</option>
+        <option>AGRALE</option><option>MOVIL 01</option><option>MOVIL 02</option><option>Nissan Frontier</option>
+      </select>
+      <button class="btn btn-green" onclick="exportarSheets()"><i class="ti ti-brand-google-drive"></i> Enviar a Google Sheets</button>
+    </div>
+
+    <div class="export-block">
+      <h3><i class="ti ti-file-spreadsheet" style="color:var(--green);font-size:18px;"></i>Excel (.xlsx)</h3>
+      <select id="exp-v-xl" style="width:100%;margin-bottom:10px;">
+        <option value="">Todos los vehículos</option>
+        <option>SCAM AR010</option><option>SCAM AR015</option><option>ASTRA 5005</option>
+        <option>Unidad Traslado</option><option>URO 2034</option><option>IVECO</option>
+        <option>AGRALE</option><option>MOVIL 01</option><option>MOVIL 02</option><option>Nissan Frontier</option>
+      </select>
+      <button class="btn btn-green" onclick="exportarExcel()"><i class="ti ti-table-export"></i> Descargar Excel</button>
+    </div>
+
+    <div class="export-block">
+      <h3><i class="ti ti-file-type-pdf" style="color:var(--red);font-size:18px;"></i>PDF / Impresión</h3>
+      <select id="exp-v-pdf" style="width:100%;margin-bottom:10px;">
+        <option value="">Todos los vehículos</option>
+        <option>SCAM AR010</option><option>SCAM AR015</option><option>ASTRA 5005</option>
+        <option>Unidad Traslado</option><option>URO 2034</option><option>IVECO</option>
+        <option>AGRALE</option><option>MOVIL 01</option><option>MOVIL 02</option><option>Nissan Frontier</option>
+      </select>
+      <button class="btn btn-amber" onclick="exportarPDF()"><i class="ti ti-printer"></i> Generar PDF</button>
+    </div>
+
+    <div style="padding:16px;">
+      <button class="btn btn-danger" onclick="borrarTodo()"><i class="ti ti-trash"></i> Borrar todos los registros locales</button>
+    </div>
+    <div id="toast-exp" class="toast"></div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="tab-config" class="screen">
+    <div style="padding:14px 16px 0;">
+      <div class="config-card">
+        <p style="font-weight:600;font-size:15px;color:var(--text);margin-bottom:8px;"><i class="ti ti-brand-google-drive" style="color:var(--blue);vertical-align:-2px;margin-right:6px;"></i>Conexión con Google Sheets</p>
+        <p>Seguí estos pasos una sola vez para conectar la app con tu planilla de Google:</p>
+
+        <div class="step-row"><span class="step-badge">1</span><span>Creá una planilla nueva en <strong>Google Sheets</strong> (puede estar vacía). Copiá el ID que aparece en la URL entre <em>/d/</em> y <em>/edit</em>.</span></div>
+        <div class="step-row"><span class="step-badge">2</span><span>Andá a <strong>script.google.com</strong>, creá un proyecto nuevo y pegá el script de abajo. Reemplazá <em>TU_ID_PLANILLA</em> con el ID del paso anterior.</span></div>
+        <div class="step-row"><span class="step-badge">3</span><span>Hacé clic en <strong>Implementar → Nueva implementación → Aplicación web</strong>. En "Quién tiene acceso" elegí <em>Cualquier persona</em>. Autorizá con tu cuenta Google.</span></div>
+        <div class="step-row"><span class="step-badge">4</span><span>Copiá la URL que te da Google (empieza con <em>https://script.google.com/macros/s/...</em>) y pegala acá abajo.</span></div>
+
+        <div class="code-box">function doPost(e){
+  var ss=SpreadsheetApp.openById('TU_ID_PLANILLA');
+  var sh=ss.getSheetByName('Controles')||ss.insertSheet('Controles');
+  if(sh.getLastRow()===0)sh.appendRow(['Fecha','Hora','Guardia',
+    'Realizado por','Vehículo','KM','Combustible %','Cédula verde',
+    'Seguro OK','Venc. seguro','Matafuego OK','Venc. matafuego',
+    'Gato','Machetes','Herramientas','Cortaperno','Kit auxilio',
+    'Rueda auxilio','Válvula de pie','Enganches','Manguerotes',
+    'Lanzas','Mangas','Llave universal','Agua','Limp. ext.',
+    'Limp. int.','Fluidos','Observaciones']);
+  var d=JSON.parse(e.postData.contents);
+  sh.appendRow([d.fecha,d.hora,d.guardia,d.quien,d.vehiculo,
+    d.km,d.combustible,d.cedulaVerde,d.seguroOK,d.vencSeguro,
+    d.matafuegoOK,d.vencMatafuego,d.gato,d.machetes,d.herram,
+    d.cortaperno,d.kitAux,d.ruedaAux,d.valvula,d.enganches,
+    d.manguerotes,d.lanzas,d.mangas,d.llave,d.agua,
+    d.limpExt,d.limpInt,d.fluidos,d.obs]);
+  return ContentService.createTextOutput('OK');
+}</div>
+
+        <label>URL del script (Web App URL)</label>
+        <input type="url" id="conf-sheets-url" placeholder="https://script.google.com/macros/s/...">
+        <div class="btn-wrap" style="padding:12px 0 0;">
+          <button class="btn btn-primary" onclick="guardarConfig()"><i class="ti ti-check"></i> Guardar configuración</button>
+        </div>
+        <div id="toast-config" class="toast"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+var DB_KEY='ctrl_veh_v3';
+var CFG_KEY='ctrl_veh_cfg';
+
+function getDB(){try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]');}catch(e){return[];}}
+function setDB(d){localStorage.setItem(DB_KEY,JSON.stringify(d));}
+function getCfg(){try{return JSON.parse(localStorage.getItem(CFG_KEY)||'{}');}catch(e){return{};}}
+function setCfg(c){localStorage.setItem(CFG_KEY,JSON.stringify(c));}
+
+function setFecha(){
+  var d=new Date();
+  document.getElementById('header-fecha').textContent=
+    d.toLocaleDateString('es-AR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  var t=d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('f-hora').value=t.replace(':',':');
+}
+setFecha();
+
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  var tabs=['nuevo','historial','alertas','exportar','config'];
+  document.querySelectorAll('.tab')[tabs.indexOf(t)].classList.add('active');
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='historial')renderHistorial();
+  if(t==='alertas')renderAlertas();
+  if(t==='exportar'){renderStats();updateSheetsExpStatus();}
+  if(t==='config')loadConfig();
+}
+
+function showToast(id,msg,isErr){
+  var el=document.getElementById(id);
+  el.textContent=msg;
+  el.style.background=isErr?'var(--red)':'var(--blue)';
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+function updateSheetsIndicator(){
+  var cfg=getCfg();
+  var el=document.getElementById('sheets-indicator');
+  if(cfg.sheetsUrl){
+    el.style.display='flex';
+    el.className='sheets-status sheets-ok';
+    el.innerHTML='<i class="ti ti-brand-google-drive"></i> Conectado a Google Sheets';
+  } else {
+    el.style.display='flex';
+    el.className='sheets-status sheets-off';
+    el.innerHTML='<i class="ti ti-plug-x"></i> Sin conexión a Sheets — configurá en Config';
+  }
+}
+
+function updateSheetsExpStatus(){
+  var cfg=getCfg();
+  var el=document.getElementById('sheets-exp-status');
+  if(cfg.sheetsUrl){
+    el.className='sheets-status sheets-ok';
+    el.innerHTML='<i class="ti ti-plug"></i> <span>Conectado — listo para enviar</span>';
+  } else {
+    el.className='sheets-status sheets-off';
+    el.innerHTML='<i class="ti ti-plug-x"></i> <span>No configurado — ir a Config</span>';
+  }
+}
+
+function loadConfig(){
+  var cfg=getCfg();
+  document.getElementById('conf-sheets-url').value=cfg.sheetsUrl||'';
+}
+
+function guardarConfig(){
+  var url=document.getElementById('conf-sheets-url').value.trim();
+  var cfg=getCfg();cfg.sheetsUrl=url;setCfg(cfg);
+  showToast('toast-config','Configuración guardada ✓');
+  updateSheetsIndicator();
+}
+
+function limpiarForm(){
+  ['f-guardia','f-quien','f-km','f-obs','f-vseguro','f-vmatafuego','f-manguerotes','f-lanzas','f-mangas','f-llave'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('f-vehiculo').value='';
+  document.getElementById('f-comb').value='100';
+  document.getElementById('f-agua').value='';
+  ['c-cedulaverde','c-seguro','c-matafuego','c-gato','c-machete','c-herram','c-cortaperno','c-kitaux','c-ruedaaux','c-valvula','c-enganches','c-limpext','c-limpint','c-fluidos'].forEach(id=>{document.getElementById(id).checked=false;});
+  setFecha();
+}
+
+function chk(id){return document.getElementById(id).checked?'Sí':'No';}
+function val(id){return document.getElementById(id).value.trim();}
+
+function buildReg(){
+  var now=new Date();
+  return{
+    id:now.getTime(),
+    fecha:now.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'}),
+    hora:val('f-hora')||now.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}),
+    guardia:val('f-guardia'),quien:val('f-quien'),vehiculo:val('f-vehiculo'),
+    km:val('f-km'),combustible:val('f-comb'),
+    cedulaVerde:chk('c-cedulaverde'),seguroOK:chk('c-seguro'),vencSeguro:val('f-vseguro'),
+    matafuegoOK:chk('c-matafuego'),vencMatafuego:val('f-vmatafuego'),
+    gato:chk('c-gato'),machetes:chk('c-machete'),herram:chk('c-herram'),
+    cortaperno:chk('c-cortaperno'),kitAux:chk('c-kitaux'),ruedaAux:chk('c-ruedaaux'),
+    valvula:chk('c-valvula'),enganches:chk('c-enganches'),
+    manguerotes:val('f-manguerotes'),lanzas:val('f-lanzas'),mangas:val('f-mangas'),
+    llave:val('f-llave'),agua:val('f-agua'),
+    limpExt:chk('c-limpext'),limpInt:chk('c-limpint'),fluidos:chk('c-fluidos'),
+    obs:val('f-obs')
+  };
+}
+
+async function guardarControl(){
+  if(!val('f-vehiculo')){showToast('toast-nuevo','Seleccioná un vehículo',true);return;}
+  var reg=buildReg();
+  var db=getDB();db.push(reg);setDB(db);
+  var cfg=getCfg();
+  if(cfg.sheetsUrl){
+    try{
+      await fetch(cfg.sheetsUrl,{method:'POST',body:JSON.stringify(reg),headers:{'Content-Type':'text/plain'}});
+      showToast('toast-nuevo','Guardado y enviado a Sheets ✓');
+    }catch(e){
+      showToast('toast-nuevo','Guardado local ✓  (Sheets sin conexión)');
+    }
+  } else {
+    showToast('toast-nuevo','Control guardado ✓');
+  }
+  limpiarForm();
+}
+
+function fmtFecha(r){return r.fecha+(r.hora?' '+r.hora:'');}
+
+function combustibleBar(pct){
+  var p=parseInt(pct)||0;
+  var c=p>=75?'var(--green)':p>=40?'#EF9F27':'var(--red)';
+  return '<div class="fuel-row"><i class="ti ti-gas-station" style="color:var(--text2);font-size:16px;"></i><div class="fuel-bar"><div class="fuel-fill" style="width:'+p+'%;background:'+c+';"></div></div><span style="font-size:12px;color:var(--text2);min-width:34px;text-align:right;">'+p+'%</span></div>';
+}
+
+function renderHistorial(){
+  var db=getDB();
+  var fv=document.getElementById('fil-vehiculo').value;
+  var orden=document.getElementById('fil-orden').value;
+  if(fv)db=db.filter(r=>r.vehiculo===fv);
+  db=db.slice().sort((a,b)=>orden==='desc'?b.id-a.id:a.id-b.id);
+  var el=document.getElementById('historial-list');
+  if(!db.length){el.innerHTML='<div class="empty-state"><i class="ti ti-clipboard-x"></i>Sin registros aún</div>';return;}
+  el.innerHTML=db.map(r=>{
+    var items=[];
+    if(r.km)items.push('KM: '+Number(r.km).toLocaleString('es-AR'));
+    var extras=[];
+    if(r.manguerotes)extras.push('Manguerotes: '+r.manguerotes);
+    if(r.lanzas)extras.push('Lanzas: '+r.lanzas);
+    if(r.mangas)extras.push('Mangas: '+r.mangas);
+    if(r.agua)extras.push('Agua: '+r.agua);
+    if(extras.length)items.push(extras.join(' · '));
+    if(r.obs)items.push('<em style="color:var(--text2)">'+r.obs+'</em>');
+    return '<div class="card"><div class="card-header"><span class="card-title">'+r.vehiculo+'</span><button class="del-btn" onclick="borrarReg('+r.id+')" title="Eliminar"><i class="ti ti-trash"></i></button></div>'+
+      '<div class="card-date">'+fmtFecha(r)+(r.guardia?' · Guardia: '+r.guardia:'')+(r.quien?' · '+r.quien:'')+'</div>'+
+      combustibleBar(r.combustible)+
+      (items.length?'<div style="font-size:13px;color:var(--text2);margin-top:8px;line-height:1.6;">'+items.join('<br>')+'</div>':'')+
+      '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">'+
+      (r.cedulaVerde==='Sí'?'<span class="badge badge-ok">Cédula ✓</span>':'')+
+      (r.seguroOK==='Sí'?'<span class="badge badge-ok">Seguro ✓</span>':'<span class="badge badge-warn">Seguro —</span>')+
+      (r.matafuegoOK==='Sí'?'<span class="badge badge-ok">Matafuego ✓</span>':'<span class="badge badge-warn">Matafuego —</span>')+
+      '</div></div>';
+  }).join('');
+}
+
+function diasHasta(dateStr){
+  if(!dateStr)return null;
+  var parts=dateStr.split('-');if(parts.length!==3)return null;
+  var d=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2]));
+  var h=new Date();h.setHours(0,0,0,0);
+  return Math.ceil((d-h)/(1000*60*60*24));
+}
+
+function renderAlertas(){
+  var db=getDB();var alertas=[];var vistos={};
+  db.slice().reverse().forEach(r=>{
+    var k1=r.vehiculo+'_seg',k2=r.vehiculo+'_mat';
+    if(r.vencSeguro&&!vistos[k1]){vistos[k1]=1;var d=diasHasta(r.vencSeguro);if(d!==null&&d<60)alertas.push({tipo:'Seguro',vehiculo:r.vehiculo,dias:d,fecha:r.vencSeguro});}
+    if(r.vencMatafuego&&!vistos[k2]){vistos[k2]=1;var d2=diasHasta(r.vencMatafuego);if(d2!==null&&d2<60)alertas.push({tipo:'Matafuego',vehiculo:r.vehiculo,dias:d2,fecha:r.vencMatafuego});}
+  });
+  var el=document.getElementById('alertas-list');
+  if(!alertas.length){el.innerHTML='<div class="empty-state"><i class="ti ti-circle-check" style="color:var(--green);"></i>Sin vencimientos próximos</div>';return;}
+  alertas.sort((a,b)=>a.dias-b.dias);
+  el.innerHTML=alertas.map(a=>{
+    var cls=a.dias<=15?'alert-danger':'alert-warn';
+    var msg=a.dias<0?'Vencido hace '+Math.abs(a.dias)+' días':a.dias===0?'Vence HOY':'Vence en '+a.dias+' días';
+    var fd='';try{var p=a.fecha.split('-');fd=p[2]+'/'+p[1]+'/'+p[0];}catch(e){fd=a.fecha;}
+    return '<div class="alert-card '+cls+'"><div style="font-weight:600;font-size:14px;color:var(--text);">'+a.vehiculo+' — '+a.tipo+'</div><div style="font-size:13px;color:var(--text2);margin-top:3px;">'+msg+' ('+fd+')</div></div>';
+  }).join('');
+}
+
+function renderStats(){
+  var db=getDB();
+  var vehiculos=new Set(db.map(r=>r.vehiculo)).size;
+  document.getElementById('stats-grid').innerHTML=
+    '<div class="stat-card"><div class="stat-num">'+db.length+'</div><div class="stat-lbl">Controles totales</div></div>'+
+    '<div class="stat-card"><div class="stat-num">'+vehiculos+'</div><div class="stat-lbl">Vehículos registrados</div></div>';
+}
+
+function getHeaders(){
+  return['Fecha','Hora','Guardia','Realizado por','Vehículo','KM','Combustible %','Cédula verde','Seguro OK','Venc. seguro','Matafuego OK','Venc. matafuego','Gato','Machetes','Herramientas','Cortaperno','Kit auxilio','Rueda auxilio','Válvula de pie','Enganches','Manguerotes','Lanzas','Mangas','Llave universal','Agua','Limp. ext.','Limp. int.','Fluidos','Observaciones'];
+}
+
+function regToRow(r){
+  return[r.fecha,r.hora,r.guardia||'',r.quien||'',r.vehiculo,r.km||'',r.combustible||'',r.cedulaVerde,r.seguroOK,r.vencSeguro||'',r.matafuegoOK,r.vencMatafuego||'',r.gato,r.machetes,r.herram,r.cortaperno,r.kitAux,r.ruedaAux,r.valvula,r.enganches,r.manguerotes||'',r.lanzas||'',r.mangas||'',r.llave||'',r.agua||'',r.limpExt,r.limpInt,r.fluidos,r.obs||''];
+}
+
+function exportarExcel(){
+  var db=getDB();
+  var fv=document.getElementById('exp-v-xl').value;
+  if(fv)db=db.filter(r=>r.vehiculo===fv);
+  if(!db.length){showToast('toast-exp','No hay datos para exportar',true);return;}
+  var ws=XLSX.utils.aoa_to_sheet([getHeaders()].concat(db.map(regToRow)));
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Controles');
+  XLSX.writeFile(wb,'control_vehiculos_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  showToast('toast-exp','Excel descargado ✓');
+}
+
+function exportarPDF(){
+  var db=getDB();
+  var fv=document.getElementById('exp-v-pdf').value;
+  if(fv)db=db.filter(r=>r.vehiculo===fv);
+  if(!db.length){showToast('toast-exp','No hay datos para exportar',true);return;}
+  db=db.slice().sort((a,b)=>b.id-a.id);
+  var cols=['Fecha','Hora','Guardia','Realizado por','Vehículo','KM','Comb.%','Cédula','Seguro','V.Seguro','Matafuego','V.Mataf.','Observaciones'];
+  var keyMap={'Comb.%':'Combustible %','Cédula':'Cédula verde','Seguro':'Seguro OK','V.Seguro':'Venc. seguro','Matafuego':'Matafuego OK','V.Mataf.':'Venc. matafuego'};
+  var headers=getHeaders();
+  var idxMap={};headers.forEach((h,i)=>idxMap[h]=i);
+  var rows=db.map(r=>regToRow(r));
+  var html='<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;font-size:9px;margin:14px;}h1{font-size:15px;margin-bottom:3px;}p{font-size:10px;color:#666;margin-bottom:10px;}table{width:100%;border-collapse:collapse;}th{background:#185FA5;color:#fff;padding:5px 6px;text-align:left;font-size:8.5px;}td{padding:4px 6px;border-bottom:0.5px solid #ddd;font-size:8.5px;}tr:nth-child(even) td{background:#f5f8fb;}@media print{body{margin:0;font-size:8px;}}</style></head><body>';
+  html+='<h1>Control de Vehículos</h1><p>Generado: '+new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+(fv?' | Vehículo: '+fv:'')+'</p>';
+  html+='<table><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  rows.forEach(r=>{
+    html+='<tr>'+cols.map(c=>{var key=keyMap[c]||c;return '<td>'+(r[idxMap[key]]||'')+'</td>';}).join('')+'</tr>';
+  });
+  html+='</table></body></html>';
+  var w=window.open('','_blank','width=900,height=600');
+  w.document.write(html);w.document.close();
+  setTimeout(()=>w.print(),500);
+  showToast('toast-exp','PDF listo para imprimir ✓');
+}
+
+async function exportarSheets(){
+  var cfg=getCfg();
+  if(!cfg.sheetsUrl){showToast('toast-exp','Primero configurá la URL en Config',true);return;}
+  var db=getDB();
+  var fv=document.getElementById('exp-v-sheets').value;
+  if(fv)db=db.filter(r=>r.vehiculo===fv);
+  if(!db.length){showToast('toast-exp','No hay datos para enviar',true);return;}
+  showToast('toast-exp','Enviando '+db.length+' registros...');
+  var ok=0,fail=0;
+  for(var r of db){
+    try{await fetch(cfg.sheetsUrl,{method:'POST',body:JSON.stringify(r),headers:{'Content-Type':'text/plain'}});ok++;}
+    catch(e){fail++;}
+  }
+  showToast('toast-exp',ok+' enviados a Sheets'+(fail?' ('+fail+' fallaron)':''));
+}
+
+function borrarReg(id){
+  if(!confirm('¿Eliminar este registro?'))return;
+  setDB(getDB().filter(r=>r.id!==id));renderHistorial();
+}
+
+function borrarTodo(){
+  if(!confirm('¿Borrar TODOS los registros locales?\nEsta acción no se puede deshacer.'))return;
+  setDB([]);renderStats();showToast('toast-exp','Datos borrados');
+}
+
+updateSheetsIndicator();
+</script>
+</body>
+</html>
